@@ -3,7 +3,6 @@ package com.example.EmployeeManagement.controller;
 import java.util.List;
 
 import org.springframework.http.HttpStatus;
-import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -13,6 +12,8 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.example.EmployeeManagement.entity.Department;
 import com.example.EmployeeManagement.service.DepartmentService;
+
+import jakarta.validation.Valid;
 
 @RestController 
 @RequestMapping("/api")
@@ -25,7 +26,7 @@ public class DepartmentController {
     }
 
     @PostMapping ("departments")
-    public ResponseEntity<Department> createDepartment(@RequestBody Department department) {
+    public ResponseEntity<Department> createDepartment(@RequestBody @Valid Department department) {
         Department createdDepartment = departmentService.createDepartment(department);
         return ResponseEntity
                 .status(HttpStatus.CREATED)

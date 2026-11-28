@@ -1,6 +1,7 @@
 package com.example.EmployeeManagement.controller;
 
 import java.util.List;
+import java.util.Set;
 
 import org.springframework.data.domain.Page;
 import org.springframework.http.HttpStatus;
@@ -27,6 +28,8 @@ import jakarta.validation.Valid;
 public class EmployeeController {
 
     private final EmployeeService employeeService;
+    private static final Set<String> ALLOWED_SORT_FIELDS =
+            Set.of("id", "name", "email", "salary");
 
     public EmployeeController(EmployeeService employeeService){
         this.employeeService = employeeService;
@@ -37,9 +40,17 @@ public class EmployeeController {
     //     return ResponseEntity.ok(employeeService.getAllEmployees());
     // }
 
-    @GetMapping ("/employees")
-    public ResponseEntity<Page<EmployeeResponseDto>> getAllEmployees(@RequestParam int page, @RequestParam  int size, @RequestParam String sortBy, @RequestParam String direction){
-        return ResponseEntity.ok(employeeService.getAllEmployees(page,size,sortBy,direction));
+    @GetMapping("/employees")
+    public ResponseEntity<Page<EmployeeResponseDto>> getAllEmployees(
+            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(defaultValue = "10") int size,
+            @RequestParam(defaultValue = "id") String sortBy,
+            @RequestParam(defaultValue = "asc") String direction) {
+        if (!ALLOWED_SORT_FIELDS.contains(sortBy) ||
+                (!direction.equalsIgnoreCase("asc") && !direction.equalsIgnoreCase("desc"))) {
+            throw new IllegalArgumentException("Invalid pagination or sorting parameters");
+        }
+        return ResponseEntity.ok(employeeService.getAllEmployees(page, size, sortBy, direction));
     }
 
     @GetMapping("/employees/{id}")
@@ -79,7 +90,7 @@ public class EmployeeController {
     }
 
     @GetMapping("/employees/filter")
-    public ResponseEntity<List<EmployeeResponseDto>> getEmpployeesByDepartmentAndSalary(@RequestParam String department, @RequestParam Double salary){
+    public ResponseEntity<List<EmployeeResponseDto>> getEmployeesByDepartmentAndSalary(@RequestParam String department, @RequestParam Double salary){
         List<EmployeeResponseDto>  employees = employeeService.getEmployeesByDepartmentAndSalary(department, salary);
         return ResponseEntity.ok(employees);
     }

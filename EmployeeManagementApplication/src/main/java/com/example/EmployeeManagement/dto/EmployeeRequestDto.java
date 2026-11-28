@@ -15,6 +15,7 @@ public class EmployeeRequestDto {
     private String email;
     
     @NotNull  
+    @Positive
     private Long departmentId;
 
     @NotNull

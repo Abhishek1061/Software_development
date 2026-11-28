@@ -12,19 +12,18 @@ import com.example.EmployeeManagement.entity.Employee;
 @Repository 
 public interface EmployeeRepository extends JpaRepository<Employee, Integer> {
     
-    // Custom query methods can be defined here if needed
-    //Derived query methods based on method names
-    List<Employee> findByDepartment(String department);
+    // Derived query methods based on relationship properties
+    List<Employee> findByDepartmentName(String department);
 
     List<Employee> findByNameContaining(String name);
 
-    List<Employee> findByDepartmentAndSalary(String department, Double salary);
+    List<Employee> findByDepartmentNameAndSalary(String department, Double salary);
 
-    //JPQL query methods 
+    // JPQL query methods
 
     @Query(
         "SELECT e FROM Employee e " + 
-        "WHERE e.department = :department"
+        "WHERE e.department.name = :department"
     )
     List<Employee> getEmployeesByDepartment(@Param ("department") String department);
 
@@ -36,14 +35,14 @@ public interface EmployeeRepository extends JpaRepository<Employee, Integer> {
 
     //Native query methods
     @Query(
-        value = "SELECT * FROM employees e WHERE e.salary < :salary",
+        value = "SELECT e.* FROM employee e WHERE e.salary < :salary",
         nativeQuery = true
     )
     List<Employee> getEmployeesSalaryLessThan(@Param("salary") Double salary);
 
-    @Query 
-    (
-        value = "SELECT * FROM employees e WHERE e.department = :department AND e.salary > :salary",
+    @Query(
+        value = "SELECT e.* FROM employee e JOIN department d ON d.id = e.department_id " +
+                "WHERE d.name = :department AND e.salary > :salary",
         nativeQuery = true
     )
     List<Employee> getEmployeesByDepartmentAndSalary(@Param("department") String department, @Param("salary") Double salary);
