@@ -237,19 +237,23 @@ Spring Data JPA generates SQL automatically from repository method names:
 
 | Method Signature | Approximate SQL | Purpose |
 | :--- | :--- | :--- |
-| `findByDepartment(String dept)` | `WHERE department = ?` | Single condition filter |
-| `findByDepartmentAndSalary(String dept, Double sal)` | `WHERE department = ? AND salary = ?` | Multiple conditions |
+| `findByDepartmentName(String dept)` | `WHERE d.name = ?` | Single relationship-property filter |
+| `findByDepartmentNameAndSalary(String dept, Double sal)` | `WHERE d.name = ? AND salary = ?` | Multiple conditions across relationship and salary |
 | `findBySalaryGreaterThan(Double sal)` | `WHERE salary > ?` | Comparison filter |
 | `findBySalaryBetween(Double min, Double max)` | `WHERE salary BETWEEN ? AND ?` | Range filter |
 | `findByName(String name)` | `WHERE name = ?` | Exact search |
 | `findByNameContaining(String name)` | `WHERE name LIKE '%?%'` | Partial search (e.g., `"Abhi"` matches `"Abhishek"`, `"Abhijit"`) |
+
+Derived query names must follow the entity relationship path. Because `Employee.department` is a
+`Department` entity, filtering by the department name uses `findByDepartmentName(...)`, not
+`findByDepartment(...)`.
 
 ---
 
 ## Java Streams for Collection Processing
 
 ```java
-List<EmployeeResponseDto> dtos = employeeRepository.findByDepartment(department)
+List<EmployeeResponseDto> dtos = employeeRepository.findByDepartmentName(department)
         .stream()
         .filter(e -> e.getSalary() > 70000) // Remove unwanted records
         .map(this::mapToResponseDto)        // Transform Entity -> DTO
@@ -264,7 +268,7 @@ List<EmployeeResponseDto> dtos = employeeRepository.findByDepartment(department)
 Operates on **Entity names and Java field names**, not database table/column names.
 
 ```java
-@Query("SELECT e FROM Employee e WHERE e.department = :department")
+@Query("SELECT e FROM Employee e WHERE e.department.name = :department")
 List<Employee> getEmployeesByDepartment(@Param("department") String department);
 ```
 
@@ -275,8 +279,9 @@ Operates directly on **database table names and column names**.
 @Query(
     value = """
         SELECT *
-        FROM employee_master
-        WHERE employee_name = :name
+        FROM employee e
+        JOIN department d ON d.id = e.department_id
+        WHERE d.name = :department
     """,
     nativeQuery = true
 )
@@ -358,7 +363,43 @@ Without protection, serializing `Department` serializes `employees`, which seria
 
 ---
 
+# Phase 5: Transaction Boundaries (Introduction Only)
+
+`@Transactional` has now been applied at the service layer to define database operation boundaries:
+
+```java
+@Transactional
+public EmployeeResponseDto createEmployee(EmployeeRequestDto employeeDto) {
+    // Write operation
+}
+
+@Transactional(readOnly = true)
+public EmployeeResponseDto getEmployeeById(Integer id) {
+    // Read operation
+}
+```
+
+The `readOnly = true` option communicates that a method should not modify data. It is useful for
+read operations and can allow a persistence provider or database to optimize execution.
+
+This basic usage is distinct from the deeper transaction topic. Not yet covered or concluded:
+
+* Transaction propagation
+* Isolation levels
+* Checked versus unchecked rollback behavior
+* JPA entity lifecycle states
+* Dirty checking
+* `LazyInitializationException`
+* DTO projections and `JOIN FETCH`
+* The N+1 query problem
+
+Open-in-view is disabled in `application.properties` (`spring.jpa.open-in-view=false`) so lazy
+relationships are not silently resolved during web-layer serialization.
+
+---
+
 ## Current Checkpoint
 * ✅ Phases 1–3 Complete
 * ✅ Phase 4 Relationships, Fetch Types & Cascade Complete
-* ➡️ **Immediate Next Topic:** `@Transactional`, Commit/Rollback, Dirty Checking, `LazyInitializationException`, and the `N+1` Query Problem.
+* 🔄 Phase 5 Basic Service Transaction Boundaries In Progress
+* ➡️ **Immediate Next Topic:** Propagation, Isolation, Commit/Rollback, Dirty Checking, `LazyInitializationException`, and the `N+1` Query Problem.

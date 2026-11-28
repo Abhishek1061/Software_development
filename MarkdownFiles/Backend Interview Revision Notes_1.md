@@ -742,7 +742,7 @@ getAllEmployees(
 
 ---
 
-# Sorting (Current Stage)
+# Sorting
 
 ---
 
@@ -817,11 +817,10 @@ Controller
 public ResponseEntity<
         Page<EmployeeResponseDto>>
 getAllEmployees(
-
-        @RequestParam int page,
-        @RequestParam int size,
-        @RequestParam String sortBy,
-        @RequestParam String direction){
+        @RequestParam(defaultValue = "0") int page,
+        @RequestParam(defaultValue = "10") int size,
+        @RequestParam(defaultValue = "id") String sortBy,
+        @RequestParam(defaultValue = "asc") String direction){
 
     return ResponseEntity.ok(
             employeeService.getAllEmployees(
@@ -830,6 +829,108 @@ getAllEmployees(
                     sortBy,
                     direction));
 }
+```
+
+The controller should validate supported sort fields and sort directions instead of passing
+arbitrary values directly to `Sort.by(...)`.
+
+---
+
+# Filtering and Searching
+
+Because `department` is a relationship to a `Department` entity, derived repository methods use
+the relationship property:
+
+```java
+List<Employee> findByDepartmentName(String department);
+
+List<Employee> findByDepartmentNameAndSalary(
+        String department,
+        Double salary);
+
+List<Employee> findByNameContaining(String name);
+```
+
+The JPQL form explicitly navigates the relationship:
+
+```java
+@Query("""
+        SELECT e FROM Employee e
+        WHERE e.department.name = :department
+        """)
+List<Employee> getEmployeesByDepartment(
+        @Param("department") String department);
+```
+
+H2 native SQL uses database names and joins the department table:
+
+```sql
+SELECT e.*
+FROM employee e
+JOIN department d ON d.id = e.department_id
+WHERE d.name = :department
+  AND e.salary > :salary
+```
+
+---
+
+# JPA Relationship Alignment
+
+`Department` is the parent and `Employee` is the child:
+
+```java
+@OneToMany(mappedBy = "department", cascade = CascadeType.PERSIST)
+@JsonManagedReference
+private List<Employee> employees;
+```
+
+```java
+@ManyToOne(fetch = FetchType.LAZY)
+@JoinColumn(name = "department_id")
+@JsonBackReference
+private Department department;
+```
+
+The employee request DTO stores `departmentId`; the service resolves the department by ID before
+saving or updating the employee. The employee response DTO stores `departmentName`, not the
+department entity itself.
+
+---
+
+# Transaction Basics
+
+Basic transaction boundaries are now present in the service layer:
+
+```java
+@Transactional
+public EmployeeResponseDto createEmployee(
+        EmployeeRequestDto employeeDto) {
+    // Transaction starts; commit occurs after success.
+}
+
+@Transactional(readOnly = true)
+public EmployeeResponseDto getEmployeeById(Integer id) {
+    // Read-only transaction.
+}
+```
+
+Do not confuse the following with completed transaction mastery:
+
+- Propagation
+- Isolation levels
+- Checked versus unchecked rollback behavior
+- Entity lifecycle states
+- Dirty checking
+- Lazy loading and open-in-view
+- LazyInitializationException
+- N+1 query problems
+
+These are the next transaction and Hibernate internals to study.
+
+The application configuration disables open-in-view:
+
+```properties
+spring.jpa.open-in-view=false
 ```
 
 ---
@@ -858,25 +959,37 @@ getAllEmployees(
 
 ✅ Pagination
 
-🔄 Sorting (Current)
+✅ Sorting
 
-⬜ Filtering
+✅ Filtering
 
-⬜ Searching
+✅ Searching
 
-⬜ JPQL
+✅ JPQL
 
-⬜ Native SQL
+✅ Native SQL
 
 ---
 
 ## Phase 4
 
-⬜ JPA Relationships
+✅ JPA Relationships
 
 ---
 
 ## Phase 5
+
+🔄 Transaction Management Basics
+
+✅ Basic `@Transactional` service boundaries
+
+⬜ Propagation and isolation levels
+
+⬜ Commit and rollback behavior
+
+⬜ Entity lifecycle states and dirty checking
+
+⬜ Lazy loading and N+1 query problem
 
 ⬜ Testing
 
