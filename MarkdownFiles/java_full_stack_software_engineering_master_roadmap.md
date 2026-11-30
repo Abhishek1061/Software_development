@@ -6,6 +6,8 @@ This roadmap builds the skills required for a production-ready Java backend engi
 
 The goal is not to finish topics quickly. The goal is to understand the reason for each tool, practice it in the Employee Management project, and retain enough knowledge to explain and debug it during interviews.
 
+Companion topic notes, diagrams, integration walkthroughs, key terms, and interview practice are available in the [Java Full-Stack Learning Notes](./notes/README.md).
+
 ## Learning Rule
 
 For every topic:
