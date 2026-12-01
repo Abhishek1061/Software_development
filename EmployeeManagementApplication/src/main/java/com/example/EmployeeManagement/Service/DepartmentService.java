@@ -32,5 +32,4 @@ public class DepartmentService {
         return departmentRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Department not found with id: " + id));
     }
-    
 }
